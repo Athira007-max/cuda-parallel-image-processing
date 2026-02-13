@@ -1,66 +1,75 @@
-# CUDA-Accelerated Sentinel-1 Image Processing Pipeline
+# CUDA Parallel Image Processing Pipeline
 
-## Overview
-This project demonstrates a CPU-to-GPU accelerated image-processing pipeline
-designed for large-scale Earth Observation (EO) imagery such as Sentinel-1
-Sigma0 VV backscatter data.
+This project demonstrates a GPU-accelerated image processing pipeline for Earth Observation (EO) data using CUDA and C++. It focuses on accelerating a computationally intensive imaging algorithm by offloading CPU-bound work to the GPU, while providing benchmarking and validation against a CPU baseline.
 
-The goal is to offload a CPU-bound pixel-wise computation to the GPU using CUDA,
-measure performance improvements, and validate numerical correctness.
+The project is designed to reflect real-world GPU acceleration workflows used in space and scientific computing environments.
 
-## Pipeline Architecture
-1. Load a pre-processed Sentinel-1 tile (float32)
-2. Execute a serial CPU baseline (reference)
-3. Offload the same computation to the GPU using CUDA
-4. Benchmark CPU vs GPU execution time
-5. Validate GPU output against CPU reference
+---
 
-## CPU Baseline
-- Implemented as a serial reference in C++
-- Used for correctness validation
-- Establishes baseline performance
+## Project Objectives
 
-## GPU Acceleration
-- Custom CUDA kernel
-- One thread per pixel
-- Explicit host-to-device and device-to-host memory transfers
-- Kernel launch configured with blocks and threads
-- Synchronization for correctness and timing
+- Design and implement parallel algorithms for GPUs
+- Offload CPU-bound image processing to CUDA
+- Compare CPU and GPU performance
+- Validate numerical correctness
+- Demonstrate familiarity with GPU architecture, memory management, and profiling concepts
 
-## Parallel Algorithm
-For each pixel:
+---
 
-output = log(input + 1e-6) * 10
+## Pipeline Overview
 
-This operation is embarrassingly parallel and well-suited for GPU execution.
+1. **Data Loading**
+   - A small Sentinel-1 Sigma0 VV tile is loaded from a binary file into host (CPU) memory.
+   - Binary format is used to enable low-level, efficient memory transfers.
 
-## Validation
-GPU output is compared against CPU output using maximum absolute difference
-to ensure numerical correctness within floating-point tolerance.
+2. **CPU Baseline Processing**
+   - A serial CPU implementation applies a logarithmic intensity transform:
+     ```
+     output = log(input + 1e-6) * 10
+     ```
+   - This serves as a reference for correctness and performance benchmarking.
 
-## Tiling Strategy
-Large rasters are processed as tiles to:
-- Fit within GPU memory
-- Enable scalable processing
-- Support future multi-GPU execution
+3. **GPU Acceleration (CUDA)**
+   - The same computation is implemented as a CUDA kernel.
+   - Image pixels are processed in parallel using CUDA threads.
+   - Data is explicitly transferred between host and device memory.
 
-## Toolchain Notes
-- CPU pipeline compiled with standard C++ toolchain
-- CUDA kernel designed for Linux-based CUDA environments
-- On Windows, newer MSVC toolchains can cause CUDA front-end instability;
-  the code is intended to compile cleanly on Linux systems with supported
-  CUDA + GCC toolchains.
+4. **Benchmarking**
+   - Execution times for CPU and GPU paths are measured using high-resolution timers.
+   - This allows comparison of serial vs parallel performance.
 
-## Future Extensions
-- Multi-GPU execution
-- Overlapping data transfer and computation (CUDA streams)
-- Integration with Nsight profiling tools
-- Larger tile sizes and end-to-end raster processing
+5. **Validation**
+   - GPU output is compared against CPU results to ensure numerical correctness.
 
-## Skills Demonstrated
-- C++ systems programming
-- CUDA GPU programming
-- Parallel algorithm design
-- Performance benchmarking
-- Numerical validation
-- EO data processing concepts
+---
+
+## Project Structure
+
+cuda-parallel-image-processing/
+│
+├── README.md
+├── CMakeLists.txt
+│
+├── src/
+│ ├── main.cpp # Pipeline entry point
+│ ├── cpu_baseline.cpp # Serial CPU implementation
+│ ├── cpu_baseline.hpp
+│ ├── cuda_kernel.cu # CUDA kernel and GPU offload logic
+│ └── cuda_kernel.hpp
+│
+└── data/
+└── sentinel_vv_tile.bin # Sentinel-1 VV tile (float32)
+
+
+---
+
+## Build System
+
+The project uses **CMake** to configure and build a mixed C++ / CUDA codebase.
+
+```bash
+mkdir build
+cd build
+cmake ..
+make
+The resulting executable runs the full pipeline, including CPU baseline execution and GPU offload.
